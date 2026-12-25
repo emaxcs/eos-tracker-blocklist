@@ -31,32 +31,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Tests unitaires
         run: python3 -m unittest -v
-      - name: Initialiser la référence depuis la révision déjà auditée
-        run: |
-          python3 - <<'PY'
-          import hashlib
-          import json
-          from pathlib import Path
-          from update import BASE, fetch, verify_license, parse_source, schema_manifest, convert
-          revision = "221a0c7fde40c6f24985afaeaaa02077c7124b2e"
-          digest = "5081c120007655067a297212f3ac7eb461e6cab86b20456968966e8796f613e4"
-          path = Path("source-schema.json")
-          if not path.exists():
-              verify_license(revision)
-              raw = fetch(f"{BASE}/-/raw/{revision}/list/e_trackers.json")
-              if hashlib.sha256(raw).hexdigest() != digest:
-                  raise ValueError("empreinte de la source auditée incorrecte")
-              data = parse_source(raw)
-              convert(data, revision, digest)
-              path.write_text(json.dumps(schema_manifest(data, revision, digest),
-                                         ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-                              encoding="utf-8")
-          PY
       - name: Générer et contrôler la liste
         run: python3 update.py --output hosts.txt
       - name: Publier uniquement en cas de modification
         run: |
-          git add -- hosts.txt stats.json rejected.txt source-schema.json
+          git add -- hosts.txt stats.json rejected.txt
           if git diff --cached --quiet; then
             echo "Liste et rapports inchangés."
             exit 0
