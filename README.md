@@ -1,6 +1,6 @@
-# Liste de traqueurs /e/OS — GrapheneOS et filtres DNS
+# Liste de traqueurs /e/OS - VPN locaux et filtres DNS
 
-Convertisseur indépendant de la base de traqueurs d'Advanced Privacy (/e/OS) vers le format HOSTS, utilisable sur GrapheneOS avec TrackerControl ou un filtre DNS compatible. Avec un filtre VPN local compatible, aucun serveur DNS externe dédié n'est requis pour appliquer la liste sur le téléphone.
+Convertisseur indépendant de la base de traqueurs d'Advanced Privacy (/e/OS) vers le format HOSTS, utilisable avec TrackerControl ou tout filtre DNS compatible. Avec un filtre VPN local compatible, aucun serveur DNS externe dédié n'est requis pour appliquer la liste sur le téléphone.
 
 > **Export public non officiel et à but non commercial.** La base est convertie à partir du dépôt public /e/OS, sous GPL v3 ; les conditions des contributions tierces demeurent applicables. Voir [NOTICE.md](NOTICE.md).
 
@@ -50,9 +50,9 @@ Utiliser cette URL dans les applications acceptant une source HOSTS personnalis�
 | [Pi-hole](https://pi-hole.net/) | Oui | Serveur DNS | Actualisation de Gravity |
 | [RethinkDNS](https://github.com/celzero/rethink-app) | Non, import d'une URL arbitraire non pris en charge à ce jour | VPN local avec DNS filtrant externe pour cette liste | Assurée par le serveur DNS |
 
-Compatibilité établie à partir des documentations et du code des projets, vérifiés le 25 décembre 2026 ; les imports sur chaque application et sur un appareil GrapheneOS n'ont pas fait l'objet de tests fonctionnels. Les intitulés des menus peuvent varier selon les versions et la langue.
+Compatibilité établie à partir des documentations et du code des projets, vérifiés le 25 décembre 2026 ; les imports sur chaque application n'ont pas fait l'objet de tests fonctionnels. Les intitulés des menus peuvent varier selon les versions et la langue.
 
-### TrackerControl (GrapheneOS)
+### TrackerControl
 
 1. Installer la version complète depuis [F-Droid](https://f-droid.org/packages/net.kollnig.missioncontrol.fdroid/) ou les [versions GitHub](https://github.com/TrackerControl/tracker-control-android/releases).
 2. Dans les paramètres, sélectionner le mode Standard (recommandé) ou Strict.
@@ -64,7 +64,7 @@ La version Play Store (Slim) et le mode Minimal ne permettent pas cette utilisat
 
 Références : [projet officiel et modes de blocage](https://github.com/TrackerControl/tracker-control-android), [format des listes personnalisées](https://github.com/TrackerControl/tracker-control-android/discussions/387).
 
-### AdAway (GrapheneOS)
+### AdAway
 
 1. Installer [AdAway depuis F-Droid](https://f-droid.org/packages/org.adaway/).
 2. Choisir le mode VPN local (sans root).
@@ -74,7 +74,7 @@ Références : [projet officiel et modes de blocage](https://github.com/TrackerC
 
 Références : [site officiel](https://adaway.org/), [paramètres des sources HOSTS dans le code](https://github.com/AdAway/AdAway/blob/master/app/src/main/res/values/strings_hosts.xml).
 
-### NetGuard (GrapheneOS)
+### NetGuard
 
 1. Installer la [version GitHub](https://github.com/M66B/NetGuard/releases), la version Play Store ne proposant pas le blocage HOSTS.
 2. Dans les options avancées, activer le filtrage du trafic, le blocage des domaines et la gestion des applications système.
@@ -92,7 +92,7 @@ Référence : [documentation officielle du blocage HOSTS](https://github.com/M66
 2. Ajouter une liste personnalisée nommée `/e/OS Advanced Privacy (non officielle)`.
 3. Coller l'URL de `hosts.txt`, enregistrer et actualiser les filtres.
 4. Configurer l'intervalle de vérification des mises à jour des filtres.
-5. Configurer le téléphone pour utiliser ce serveur DNS. Pour le DNS privé natif de GrapheneOS, utiliser le nom d'hôte d'un endpoint DNS-over-TLS correctement configuré et accessible.
+5. Configurer le téléphone pour utiliser ce serveur DNS. Pour le DNS privé natif d'Android, utiliser le nom d'hôte d'un endpoint DNS-over-TLS correctement configuré et accessible.
 
 Référence : [formats DNS pris en charge par AdGuard Home](https://github.com/AdguardTeam/AdGuardHome/wiki/Hosts-Blocklists).
 
@@ -110,7 +110,7 @@ pihole -g
 
 Référence : [documentation officielle de Gravity](https://docs.pi-hole.net/core/pihole-command/).
 
-### RethinkDNS (GrapheneOS) — compatibilité indirecte uniquement
+### RethinkDNS - compatibilité indirecte uniquement
 
 L'ajout d'une URL externe de liste HOSTS dans les listes locales de RethinkDNS n'est pas pris en charge à ce jour. Les règles individuelles de domaines et les listes proposées par RethinkDNS ne constituent pas une importation automatique de cet export.
 
@@ -125,12 +125,12 @@ Ne pas coller l'URL GitHub du fichier HOSTS dans le champ du résolveur DNS : un
 
 Références : [demande de prise en charge des listes personnalisées #1354](https://github.com/celzero/rethink-app/issues/1354), [suivi #237](https://github.com/celzero/rethink-app/issues/237), [configuration DNS officielle](https://docs.rethinkdns.com/dns/).
 
-### Particularités de GrapheneOS
+### Particularités d'Android
 
 - Pour un blocage sans serveur externe ni root, utiliser TrackerControl, AdAway ou NetGuard en VPN local.
 - Android n'autorise qu'un seul VPN actif par profil utilisateur : ne pas activer simultanément plusieurs de ces applications dans le même profil.
 - La publication quotidienne de la liste sur GitHub est indépendante de la fréquence à laquelle chaque client la télécharge.
-- En cas d'application ou de RCS dysfonctionnel, identifier le domaine bloqué dans les journaux du filtre et n'autoriser que les exceptions nécessaires.
+- En cas de dysfonctionnement d'une application, identifier le domaine bloqué dans les journaux du filtre et n'autoriser que les exceptions nécessaires.
 
 ## Transparence : couverture et écarts avec /e/OS
 
@@ -176,7 +176,7 @@ GitHub Actions exécute les tests, contrôle la licence amont, génère l'export
 python3 -m unittest -v
 ```
 
-Le filtrage exact ne reproduit pas l'identification des entreprises ni toutes les exceptions par application d'Advanced Privacy. Les domaines dont la résolution est réalisée en dehors du mécanisme de filtrage peuvent lui échapper. Tester la compatibilité des applications et du RCS.
+Le filtrage exact ne reproduit pas l'identification des entreprises ni toutes les exceptions par application d'Advanced Privacy. Les domaines dont la résolution est réalisée en dehors du mécanisme de filtrage peuvent lui échapper. Tester la compatibilité des applications.
 
 ## Licence
 
