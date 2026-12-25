@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from update import convert, download, normalize, verify_license, write_atomic
+from update import convert_with_report, convert, download, normalize, verify_license, write_atomic
 
 
 class ConversionTests(unittest.TestCase):
@@ -23,6 +23,40 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual((count, rejected), (2, 1))
         self.assertEqual([x for x in content.splitlines() if not x.startswith("#")],
                          ["0.0.0.0 example.com", "0.0.0.0 sub.example.com"])
+
+    @patch("update.MIN_DOMAINS", 1)
+    def test_report_reconciles_every_entry(self):
+        data = {"createdAt": "2026-12-03T16:03:51Z", "trackers": [
+            {"hostnames": ["example.com", "Example.COM.", "*.example.com",
+                           "https://example.com/path", "example.com"]},
+            {"hostnames": ["*.example.com", "sub.example.com", "127.0.0.1",
+                           "foo_.com", "example.com\n#test"]}
+        ]}
+        content, report, rejected = convert_with_report(data)
+        self.assertEqual(report["source_trackers"], 2)
+        self.assertEqual(report["source_hostname_occurrences"], 10)
+        self.assertEqual(report["source_unique_entries"], 8)
+        self.assertEqual(report["duplicate_occurrences"], 2)
+        self.assertEqual(report["accepted_unique_source_entries"], 3)
+        self.assertEqual(report["normalization_collisions"], 1)
+        self.assertEqual(report["normalized_unique_source_entries"], 1)
+        self.assertEqual(report["exported_unique_domains"], 2)
+        self.assertEqual(report["rejected_unique_entries"], 5)
+        self.assertEqual(report["rejected_occurrences"], 6)
+        self.assertEqual(sum(report["rejections_by_reason"].values()), 5)
+        self.assertIn('"*.example.com"\t2\t', rejected)
+        self.assertIn('example.com\\n#test', rejected)
+        import hashlib
+        self.assertEqual(report["hosts_sha256"], hashlib.sha256(content.encode()).hexdigest())
+
+    @patch("update.MIN_DOMAINS", 1)
+    def test_report_deterministic(self):
+        data = {"createdAt": "2026-12-03T16:03:51Z", "trackers": [
+            {"hostnames": ["example.com", "*.example.com", "sub.example.com"]}
+        ]}
+        first = convert_with_report(data)
+        data["trackers"][0]["hostnames"].reverse()
+        self.assertEqual(first, convert_with_report(data))
 
     @patch("update.verify_license")
     @patch("update.fetch")

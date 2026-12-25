@@ -132,9 +132,44 @@ Références : [demande de prise en charge des listes personnalisées #1354](htt
 - La publication quotidienne de la liste sur GitHub est indépendante de la fréquence à laquelle chaque client la télécharge.
 - En cas d'application ou de RCS dysfonctionnel, identifier le domaine bloqué dans les journaux du filtre et n'autoriser que les exceptions nécessaires.
 
+## Transparence : couverture et écarts avec /e/OS
+
+La conversion parcourt tous les champs `hostnames` de tous les traqueurs, sans sélection de catégorie, d'entreprise ou de fournisseur de données. Le format HOSTS est une représentation de noms d'hôtes exacts ; ce n'est pas une reproduction d'Advanced Privacy.
+
+### Rapports d'audit publics
+
+Les trois fichiers sont générés à partir du même JSON et publiés ensemble par GitHub Actions :
+
+- [hosts.txt](hosts.txt) : domaines utilisables par les logiciels de filtrage.
+- [stats.json](stats.json) : révision et SHA-256 de la source, empreinte du HOSTS, date amont, nombres de traqueurs, d'entrées, de répétitions, de normalisations, de collisions et d'exclusions, taux de reprise et répartition des motifs.
+- [rejected.txt](rejected.txt) : chaque entrée source exclue (avec échappement JSON), son nombre d'occurrences et la raison précise de son exclusion. Ce fichier est un rapport, **pas une liste à importer dans un bloqueur**.
+
+Ces rapports ne sont pas des preuves d'une efficacité identique au filtrage /e/OS. Les conditions des données tierces décrites dans [NOTICE.md](NOTICE.md) s'appliquent également aux rapports.
+
+### Pourquoi le nombre de règles peut différer
+
+| Écart | Traitement et justification |
+| --- | --- |
+| Répétitions d'une même entrée | Une seule règle est nécessaire ; les occurrences sont comptées séparément. |
+| Casse, points terminaux, noms internationalisés | Normalisation en nom DNS ASCII (IDNA) ; plusieurs entrées distinctes peuvent alors produire le même nom. |
+| Motifs génériques (p. ex. `*.example.com`) | Exclusion : HOSTS ne sait pas exprimer un joker ; le remplacer par le domaine parent modifierait le périmètre de blocage. |
+| URL, chemins et fragments | Exclusion : HOSTS ne sait pas filtrer suivant un chemin HTTP ou un fragment. |
+| Adresses IP, noms non conformes ou encodages invalides | Exclusion : le convertisseur attend des noms DNS valides pour limiter les interprétations ambiguës. |
+| Métadonnées, associations et catégories de traqueurs | Non exportées : HOSTS ne conserve que les noms d'hôtes. |
+| Exceptions par application et comportement du moteur | Dépendent du logiciel client ; le fichier HOSTS ne reproduit pas ces mécanismes ni les autres fonctions d'Advanced Privacy. |
+
+Contrôle comptable à chaque conversion :
+
+```text
+Entrées uniques source = domaines exportés + entrées uniques exclues + collisions de normalisation
+Occurrences source = entrées uniques source + occurrences répétées
+```
+
+Le taux de reprise des entrées source valides est distingué du rapport entre nombre de domaines exportés et nombre d'entrées source uniques. Aucun de ces indicateurs ne représente un taux réel de blocage du pistage. La date de génération amont peut être plus ancienne que le dernier passage quotidien de la pipeline si la source n'a pas changé.
+
 ## Actualisation et tests
 
-GitHub Actions exécute les tests, contrôle la licence amont, génère l'export chaque jour à 03:15 UTC (ou manuellement) et ne crée un commit que si le fichier change. Un changement du texte LICENSE amont exige une revue manuelle. Ce contrôle ne prouve pas à lui seul que les licences tierces n'ont pas changé.
+GitHub Actions exécute les tests, contrôle la licence amont, génère l'export chaque jour à 03:15 UTC (ou manuellement) et ne crée un commit que si la liste ou ses rapports changent. Un changement du texte LICENSE amont exige une revue manuelle. Ce contrôle ne prouve pas à lui seul que les licences tierces n'ont pas changé.
 
 ```bash
 python3 -m unittest -v

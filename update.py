@@ -8,6 +8,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+from collections import Counter
 import re
 import tempfile
 from urllib.parse import urlsplit
@@ -26,7 +27,14 @@ LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 def normalize(entry):
     if not isinstance(entry, str):
         raise ValueError("nom d'hôte non textuel")
-    host = entry.lower().rstrip(".").encode("idna").decode("ascii")
+    if "*" in entry:
+        raise ValueError("motif générique incompatible avec HOSTS")
+    if any(char in entry for char in "/?#"):
+        raise ValueError("URL, chemin ou fragment incompatible avec HOSTS")
+    try:
+        host = entry.lower().rstrip(".").encode("idna").decode("ascii")
+    except UnicodeError as exc:
+        raise ValueError("encodage IDNA invalide") from exc
     if len(host) > 253 or "." not in host or not all(
         LABEL.fullmatch(part) for part in host.split(".")
     ):
@@ -38,7 +46,7 @@ def normalize(entry):
     raise ValueError("adresse IP exclue")
 
 
-def convert(data, revision=None, digest=None):
+def convert_with_report(data, revision=None, digest=None):
     trackers = data["trackers"]
     timestamp = data["createdAt"]
     if not isinstance(trackers, list) or not trackers:
@@ -46,7 +54,8 @@ def convert(data, revision=None, digest=None):
     date = dt.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
     if date.tzinfo is None:
         raise ValueError("horodatage sans fuseau")
-    domains, rejected = set(), set()
+    domains, rejected, accepted = set(), {}, {}
+    occurrences = Counter()
     for tracker in trackers:
         entries = tracker["hostnames"]
         if not isinstance(entries, list):
@@ -54,10 +63,13 @@ def convert(data, revision=None, digest=None):
         for entry in entries:
             if not isinstance(entry, str):
                 raise ValueError("nom d'hôte non textuel")
+            occurrences[entry] += 1
             try:
-                domains.add(normalize(entry))
-            except (ValueError, UnicodeError):
-                rejected.add(entry)
+                host = normalize(entry)
+                domains.add(host)
+                accepted[entry] = host
+            except ValueError as exc:
+                rejected[entry] = str(exc)
     if len(domains) < MIN_DOMAINS:
         raise ValueError(f"liste anormalement petite : {len(domains)} domaines")
     if revision is not None and not re.fullmatch(r"[a-f0-9]{40}", revision):
@@ -84,7 +96,52 @@ def convert(data, revision=None, digest=None):
         f"# Domaines : {len(domains)} ; entrées exclues : {len(rejected)}",
     ]
     content = "\n".join(header + [f"0.0.0.0 {host}" for host in sorted(domains)]) + "\n"
-    return content, len(domains), len(rejected)
+    # Comptabiliser séparément répétitions, normalisation et exclusions.
+    distinct = len(occurrences)
+    report = {
+        "schema_version": 1,
+        "source_url": source,
+        "source_revision": revision,
+        "source_sha256": digest,
+        "source_created_at": date.isoformat(),
+        "hosts_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        "notice_url": "https://github.com/emaxcs/eos-tracker-blocklist/blob/main/NOTICE.md",
+        "source_trackers": len(trackers),
+        "source_hostname_occurrences": sum(occurrences.values()),
+        "source_unique_entries": distinct,
+        "duplicate_occurrences": sum(occurrences.values()) - distinct,
+        "accepted_unique_source_entries": len(accepted),
+        "normalized_unique_source_entries": sum(a != b for a, b in accepted.items()),
+        "normalization_collisions": len(accepted) - len(domains),
+        "exported_unique_domains": len(domains),
+        "rejected_unique_entries": len(rejected),
+        "rejected_occurrences": sum(occurrences[e] for e in rejected),
+        "rejections_by_reason": dict(sorted(Counter(rejected.values()).items())),
+        "accepted_source_entries_percent": round(100 * len(accepted) / distinct, 4),
+        "exported_domains_per_unique_entry_percent": round(100 * len(domains) / distinct, 4),
+    }
+    if distinct != len(domains) + len(rejected) + report["normalization_collisions"]:
+        raise ValueError("écart de comptabilisation inattendu")
+    rejected_lines = [
+        "# /e/OS Advanced Privacy - entrées exclues de l'export HOSTS",
+        "# Source : " + source,
+        "# SHA-256 du JSON : " + (digest or "non spécifiée"),
+        "# Génération amont : " + date.isoformat(),
+        "# Données tierces : conditions applicables, diffusion non commerciale.",
+        "# Notices : " + report["notice_url"],
+        "# Format : entrée JSON échappée, nombre d'occurrences, motif (séparés par tabulations).",
+        f"# Entrées uniques exclues : {len(rejected)}",
+    ]
+    rejected_lines.extend(
+        f"{json.dumps(entry, ensure_ascii=True)}\t{occurrences[entry]}\t{rejected[entry]}"
+        for entry in sorted(rejected)
+    )
+    return content, report, "\n".join(rejected_lines) + "\n"
+
+
+def convert(data, revision=None, digest=None):
+    content, report, _ = convert_with_report(data, revision, digest)
+    return content, report["exported_unique_domains"], report["rejected_unique_entries"]
 
 
 def fetch(url, max_bytes=MAX_BYTES):
@@ -119,8 +176,8 @@ def download():
     return raw, revision
 
 
-def write_atomic(path, content, count):
-    if path.exists():
+def write_atomic(path, content, count=None):
+    if path.exists() and count is not None:
         previous = sum(line.startswith("0.0.0.0 ") for line in path.read_text().splitlines())
         if previous and count < previous * 0.7:
             raise ValueError("baisse de plus de 30 % : ancienne liste conservée")
@@ -150,11 +207,19 @@ def main():
         raw, revision = args.input.read_bytes(), None
     else:
         raw, revision = download()
-    content, count, rejected = convert(
+    if args.output.name in {"stats.json", "rejected.txt"}:
+        parser.error("--output ne peut pas écraser un rapport")
+    content, report, rejected_text = convert_with_report(
         json.loads(raw), revision, hashlib.sha256(raw).hexdigest()
     )
+    stats_text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    count = report["exported_unique_domains"]
+    rejected = report["rejected_unique_entries"]
+    # Ne produire les rapports qu'après le contrôle de sécurité de la liste.
     write_atomic(args.output, content, count)
-    print(f"{count} domaines ; {rejected} entrées exclues.")
+    write_atomic(args.output.with_name("stats.json"), stats_text)
+    write_atomic(args.output.with_name("rejected.txt"), rejected_text)
+    print(f"{count} domaines ; {rejected} entrées exclues ; rapports générés.")
 
 
 if __name__ == "__main__":
