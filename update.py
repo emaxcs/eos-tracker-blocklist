@@ -29,6 +29,8 @@ def normalize(entry):
         raise ValueError("nom d'hôte non textuel")
     if "*" in entry:
         raise ValueError("motif générique incompatible avec HOSTS")
+    if entry.startswith("."):
+        raise ValueError("point initial : motif de suffixe possible, non représentable en HOSTS")
     if any(char in entry for char in "/?#"):
         raise ValueError("URL, chemin ou fragment incompatible avec HOSTS")
     try:

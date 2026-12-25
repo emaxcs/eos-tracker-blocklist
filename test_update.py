@@ -14,6 +14,10 @@ class ConversionTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 normalize(bad)
 
+    def test_leading_dot_reason(self):
+        with self.assertRaisesRegex(ValueError, "point initial"):
+            normalize(".example.com")
+
     @patch("update.MIN_DOMAINS", 1)
     def test_convert(self):
         data = {"createdAt": "2026-12-03T16:03:51.625Z", "trackers": [

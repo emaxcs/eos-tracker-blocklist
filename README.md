@@ -153,6 +153,7 @@ Ces rapports ne sont pas des preuves d'une efficacité identique au filtrage /e/
 | Répétitions d'une même entrée | Une seule règle est nécessaire ; les occurrences sont comptées séparément. |
 | Casse, points terminaux, noms internationalisés | Normalisation en nom DNS ASCII (IDNA) ; plusieurs entrées distinctes peuvent alors produire le même nom. |
 | Motifs génériques (p. ex. `*.example.com`) | Exclusion : HOSTS ne sait pas exprimer un joker ; le remplacer par le domaine parent modifierait le périmètre de blocage. |
+| Entrées commençant par un point (p. ex. `.example.com`) | Exclusion : ce ne sont pas des noms d'hôtes valides ; elles peuvent désigner un suffixe ou un fragment. Retirer le point initial ou bloquer automatiquement tous les sous-domaines changerait potentiellement la règle source. |
 | URL, chemins et fragments | Exclusion : HOSTS ne sait pas filtrer suivant un chemin HTTP ou un fragment. |
 | Adresses IP, noms non conformes ou encodages invalides | Exclusion : le convertisseur attend des noms DNS valides pour limiter les interprétations ambiguës. |
 | Métadonnées, associations et catégories de traqueurs | Non exportées : HOSTS ne conserve que les noms d'hôtes. |
