@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "source_revision": "221a0c7fde40c6f24985afaeaaa02077c7124b2e",
+  "source_sha256": "5081c120007655067a297212f3ac7eb461e6cab86b20456968966e8796f613e4",
+  "structure": {
+    "$": {
+      "object_keysets": [
+        [
+          "createdAt",
+          "trackers"
+        ]
+      ],
+      "types": [
+        "object"
+      ]
+    },
+    "$/createdAt": {
+      "object_keysets": [],
+      "types": [
+        "string"
+      ]
+    },
+    "$/trackers": {
+      "object_keysets": [],
+      "types": [
+        "array"
+      ]
+    },
+    "$/trackers/*": {
+      "object_keysets": [
+        [
+          "exodusId",
+          "hostnames",
+          "id",
+          "link",
+          "name"
+        ],
+        [
+          "hostnames",
+          "id",
+          "link",
+          "name"
+        ]
+      ],
+      "types": [
+        "object"
+      ]
+    },
+    "$/trackers/*/exodusId": {
+      "object_keysets": [],
+      "types": [
+        "integer"
+      ]
+    },
+    "$/trackers/*/hostnames": {
+      "object_keysets": [],
+      "types": [
+        "array"
+      ]
+    },
+    "$/trackers/*/hostnames/*": {
+      "object_keysets": [],
+      "types": [
+        "string"
+      ]
+    },
+    "$/trackers/*/id": {
+      "object_keysets": [],
+      "types": [
+        "string"
+      ]
+    },
+    "$/trackers/*/link": {
+      "object_keysets": [],
+      "types": [
+        "string"
+      ]
+    },
+    "$/trackers/*/name": {
+      "object_keysets": [],
+      "types": [
+        "string"
+      ]
+    }
+  }
+}
