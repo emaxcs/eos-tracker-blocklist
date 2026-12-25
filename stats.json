@@ -1,0 +1,27 @@
+{
+  "accepted_source_entries_percent": 99.7375,
+  "accepted_unique_source_entries": 12157,
+  "duplicate_occurrences": 611,
+  "exported_domains_per_unique_entry_percent": 99.7375,
+  "exported_unique_domains": 12157,
+  "hosts_sha256": "3614474b682a62a120cec4323ded446584f19064e0e80a48d3a9ff1587c21934",
+  "normalization_collisions": 0,
+  "normalized_unique_source_entries": 0,
+  "notice_url": "https://github.com/emaxcs/eos-tracker-blocklist/blob/main/NOTICE.md",
+  "rejected_occurrences": 40,
+  "rejected_unique_entries": 32,
+  "rejections_by_reason": {
+    "URL, chemin ou fragment incompatible avec HOSTS": 1,
+    "encodage IDNA invalide": 22,
+    "motif générique incompatible avec HOSTS": 7,
+    "nom d'hôte non conforme": 2
+  },
+  "schema_version": 1,
+  "source_created_at": "2026-12-03T16:03:51.625000+00:00",
+  "source_hostname_occurrences": 12800,
+  "source_revision": "221a0c7fde40c6f24985afaeaaa02077c7124b2e",
+  "source_sha256": "5081c120007655067a297212f3ac7eb461e6cab86b20456968966e8796f613e4",
+  "source_trackers": 1396,
+  "source_unique_entries": 12189,
+  "source_url": "https://gitlab.e.foundation/e/os/tracker-list/-/raw/221a0c7fde40c6f24985afaeaaa02077c7124b2e/list/e_trackers.json"
+}

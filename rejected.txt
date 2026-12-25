@@ -1,0 +1,40 @@
+# /e/OS Advanced Privacy - entrées exclues de l'export HOSTS
+# Source : https://gitlab.e.foundation/e/os/tracker-list/-/raw/221a0c7fde40c6f24985afaeaaa02077c7124b2e/list/e_trackers.json
+# SHA-256 du JSON : 5081c120007655067a297212f3ac7eb461e6cab86b20456968966e8796f613e4
+# Génération amont : 2026-12-03T16:03:51.625000+00:00
+# Données tierces : conditions applicables, diffusion non commerciale.
+# Notices : https://github.com/emaxcs/eos-tracker-blocklist/blob/main/NOTICE.md
+# Format : entrée JSON échappée, nombre d'occurrences, motif (séparés par tabulations).
+# Entrées uniques exclues : 32
+".*.admitad.com"	1	motif générique incompatible avec HOSTS
+".*.anvato.net"	1	motif générique incompatible avec HOSTS
+".*.estimote.com"	1	motif générique incompatible avec HOSTS
+".*.jiguang.cn"	1	motif générique incompatible avec HOSTS
+".adsmogo."	1	encodage IDNA invalide
+".alimama."	1	encodage IDNA invalide
+".avocarrot.com"	1	encodage IDNA invalide
+".chartbeat.com"	1	encodage IDNA invalide
+".chartbeat.net"	1	encodage IDNA invalide
+".chartboost.com"	1	encodage IDNA invalide
+".commander1.com"	1	encodage IDNA invalide
+".dov-e.com"	1	encodage IDNA invalide
+".dynatrace.com"	1	encodage IDNA invalide
+".exacttarget."	1	encodage IDNA invalide
+".facebook.com"	7	encodage IDNA invalide
+".glympse.com"	1	encodage IDNA invalide
+".google.com"	1	encodage IDNA invalide
+".mktorest.com"	1	encodage IDNA invalide
+".partner-service.link"	1	encodage IDNA invalide
+".prebid.org"	1	encodage IDNA invalide
+".tagcommander.com"	1	encodage IDNA invalide
+".target.my.com"	1	encodage IDNA invalide
+".tele.fm"	1	encodage IDNA invalide
+".usebutton.com"	1	encodage IDNA invalide
+".wootric.com.herokudns.com"	1	encodage IDNA invalide
+".zapr.in"	1	encodage IDNA invalide
+"54.243.73.253:8080/SilverPush/"	1	URL, chemin ou fragment incompatible avec HOSTS
+"adservice.google..*"	3	motif générique incompatible avec HOSTS
+"fidzup"	1	nom d'hôte non conforme
+"mst[0-9]*.is.autonavi.com"	1	motif générique incompatible avec HOSTS
+"mt[0-9]*.google.cn"	1	motif générique incompatible avec HOSTS
+"philadelphia_cbslocal.us.intellitxt.com"	1	nom d'hôte non conforme
