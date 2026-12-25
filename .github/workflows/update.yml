@@ -32,12 +32,12 @@ jobs:
       - name: Tests unitaires
         run: python3 -m unittest -v
       - name: Générer et contrôler la liste
-        run: python3 update.py --output hosts.txt
+        run: python3 update.py --output hosts.txt --readme README.md
       - name: Publier uniquement en cas de modification
         run: |
-          git add -- hosts.txt stats.json rejected.txt
+          git add -- hosts.txt stats.json rejected.txt README.md
           if git diff --cached --quiet; then
-            echo "Liste et rapports inchangés."
+            echo "Liste, rapports et README inchangés."
             exit 0
           fi
           git config user.name "github-actions[bot]"

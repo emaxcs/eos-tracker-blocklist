@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from update import schema_manifest, verify_schema, parse_source, main, convert_with_report, convert, download, normalize, verify_license, write_atomic
+from update import readme_with_stats, README_START, README_END, schema_manifest, verify_schema, parse_source, main, convert_with_report, convert, download, normalize, verify_license, write_atomic
 
 
 class ConversionTests(unittest.TestCase):
@@ -45,14 +45,39 @@ class ConversionTests(unittest.TestCase):
             schema.write_text(json.dumps(schema_manifest(base, None, None)))
             source = p / "source.json"
             source.write_text(json.dumps({**base, "new_field": []}))
-            for name in ("hosts.txt", "stats.json", "rejected.txt"):
+            for name in ("hosts.txt", "stats.json", "rejected.txt", "README.md"):
                 (p / name).write_text("ancienne version")
             with patch("sys.argv", ["update.py", "--input", str(source),
-                                    "--schema", str(schema), "--output", str(p / "hosts.txt")]):
+                                    "--schema", str(schema), "--output", str(p / "hosts.txt"),
+                                    "--readme", str(p / "README.md")]):
                 with self.assertRaisesRegex(ValueError, "schéma JSON amont modifié"):
                     main()
-            for name in ("hosts.txt", "stats.json", "rejected.txt"):
+            for name in ("hosts.txt", "stats.json", "rejected.txt", "README.md"):
                 self.assertEqual((p / name).read_text(), "ancienne version")
+
+    @patch("update.MIN_DOMAINS", 1)
+    def test_readme_dynamic_stats(self):
+        data = {"createdAt": "2026-12-03T16:03:51Z", "trackers": [
+            {"hostnames": ["example.com", "*.example.com", ".example.com"]}
+        ]}
+        _, report, _ = convert_with_report(data, "a" * 40, "b" * 64)
+        template = "Intro\n" + README_START + "\nancien contenu\n" + README_END + "\nFin\n"
+        rendered = readme_with_stats(template, report)
+        self.assertIn("| Entrées uniques exclues | 2 |", rendered)
+        self.assertIn("motif générique incompatible avec HOSTS | 1 |", rendered)
+        self.assertIn("33,3333 %", rendered)
+        self.assertTrue(rendered.startswith("Intro\n"))
+        self.assertTrue(rendered.endswith("\nFin\n"))
+        self.assertEqual(rendered, readme_with_stats(rendered, report))
+        data["trackers"][0]["hostnames"] = ["example.com", "next.example.com"]
+        _, report, _ = convert_with_report(data)
+        rendered = readme_with_stats(rendered, report)
+        self.assertIn("| Entrées uniques exclues | 0 |", rendered)
+        self.assertIn("| Aucune exclusion | 0 |", rendered)
+        self.assertNotIn("motif générique incompatible", rendered)
+        for invalid in ["", README_END + README_START, template + README_START]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                readme_with_stats(invalid, report)
 
     def test_leading_dot_reason(self):
         with self.assertRaisesRegex(ValueError, "point initial"):

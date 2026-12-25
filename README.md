@@ -4,6 +4,50 @@ Convertisseur indépendant de la base de traqueurs d'Advanced Privacy (/e/OS) ve
 
 > **Export public non officiel et à but non commercial.** La base est convertie à partir du dépôt public /e/OS, sous GPL v3 ; les conditions des contributions tierces demeurent applicables. Voir [NOTICE.md](NOTICE.md).
 
+## État de la liste publiée
+
+[![État de la pipeline](https://github.com/emaxcs/eos-tracker-blocklist/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/emaxcs/eos-tracker-blocklist/actions/workflows/update.yml)
+
+Cet encart est généré automatiquement à partir des statistiques de la dernière liste publiée, sans intervention manuelle.
+
+<!-- BEGIN GENERATED TRANSPARENCY -->
+
+Date de génération de la source : **03/12/2026 à 16:03 UTC**
+
+Révision GitLab : [221a0c7fde40](https://gitlab.e.foundation/e/os/tracker-list/-/raw/221a0c7fde40c6f24985afaeaaa02077c7124b2e/list/e_trackers.json)
+
+| Indicateur | Valeur |
+| --- | ---: |
+| Traqueurs référencés | 1 396 |
+| Occurrences totales de noms d'hôtes | 12 800 |
+| Occurrences répétées | 611 |
+| Entrées uniques amont | 12 189 |
+| Entrées uniques acceptées | 12 157 |
+| Entrées normalisées | 0 |
+| Collisions de normalisation | 0 |
+| Domaines uniques exportés | 12 157 |
+| Entrées uniques exclues | 32 |
+| Occurrences d'entrées exclues | 40 |
+| Taux de reprise des entrées uniques | 99,7375 % |
+| Domaines exportés / entrées uniques | 99,7375 % |
+
+### Répartition des exclusions
+
+| Motif | Entrées uniques |
+| --- | ---: |
+| point initial : motif de suffixe possible, non représentable en HOSTS | 22 |
+| motif générique incompatible avec HOSTS | 7 |
+| nom d'hôte non conforme | 2 |
+| URL, chemin ou fragment incompatible avec HOSTS | 1 |
+
+Détail exhaustif : [rejected.txt](rejected.txt). Statistiques et empreintes : [stats.json](stats.json).
+
+<!-- END GENERATED TRANSPARENCY -->
+
+**Limites :** la couverture mesure les entrées reprises de la base, et non l'efficacité réelle du blocage. Les motifs incompatibles avec HOSTS sont exclus, pas interprétés arbitrairement. Voir [les écarts et leur justification](#transparence--couverture-et-écarts-avec-eos).
+
+La pipeline vérifie quotidiennement la source et son schéma. Si elle échoue, la dernière liste valide et cet encart restent inchangés. La date ci-dessus est celle de la génération amont, pas celle de la dernière vérification. Pour connaître le résultat de la dernière tentative, consulter [les exécutions GitHub Actions](https://github.com/emaxcs/eos-tracker-blocklist/actions/workflows/update.yml).
+
 ## Fonctionnement
 
 1. Identification de la dernière révision de la [base officielle](https://gitlab.e.foundation/e/os/tracker-list/-/raw/main/list/e_trackers.json), puis téléchargement HTTPS de la source correspondant à cette révision.
@@ -138,7 +182,7 @@ La conversion parcourt tous les champs `hostnames` de tous les traqueurs, sans s
 
 ### Rapports d'audit publics
 
-Les trois fichiers sont générés à partir du même JSON et publiés ensemble par GitHub Actions :
+Les trois fichiers et l'encart de statistiques du README sont générés à partir du même JSON et publiés ensemble par GitHub Actions :
 
 - [hosts.txt](hosts.txt) : domaines utilisables par les logiciels de filtrage.
 - [stats.json](stats.json) : révision et SHA-256 de la source, empreinte du HOSTS, date amont, nombres de traqueurs, d'entrées, de répétitions, de normalisations, de collisions et d'exclusions, taux de reprise et répartition des motifs.
@@ -187,7 +231,7 @@ Une modification nécessite une revue humaine des nouvelles structures, de leurs
 
 ## Actualisation et tests
 
-GitHub Actions exécute les tests, contrôle la licence amont, génère l'export chaque jour à 03:15 UTC (ou manuellement) et ne crée un commit que si la liste ou ses rapports changent. Un changement du texte LICENSE amont exige une revue manuelle. Ce contrôle ne prouve pas à lui seul que les licences tierces n'ont pas changé.
+GitHub Actions exécute les tests, contrôle la licence amont, génère l'export chaque jour à 03:15 UTC (ou manuellement) et ne crée un commit que si la liste, ses rapports ou l'encart généré changent. Un changement du texte LICENSE amont exige une revue manuelle. Ce contrôle ne prouve pas à lui seul que les licences tierces n'ont pas changé.
 
 ```bash
 python3 -m unittest -v

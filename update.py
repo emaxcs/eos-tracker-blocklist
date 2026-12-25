@@ -265,18 +265,91 @@ def write_atomic(path, content, count=None):
             os.unlink(temporary)
 
 
+
+README_START = "<!-- BEGIN GENERATED TRANSPARENCY -->"
+README_END = "<!-- END GENERATED TRANSPARENCY -->"
+
+
+def readme_with_stats(readme, report):
+    """Mettre à jour uniquement l'encart généré et conserver la documentation manuelle."""
+    if readme.count(README_START) != 1 or readme.count(README_END) != 1:
+        raise ValueError("marqueurs de transparence absents ou dupliqués")
+    start = readme.index(README_START) + len(README_START)
+    end = readme.index(README_END)
+    if start >= end:
+        raise ValueError("marqueurs de transparence inversés")
+
+    def count(key):
+        return f"{report[key]:,}".replace(",", " ")
+
+    def percent(key):
+        return f"{report[key]:.4f}".replace(".", ",") + " %"
+
+    revision = report["source_revision"]
+    date = dt.datetime.fromisoformat(report["source_created_at"]).astimezone(dt.timezone.utc)
+    rows = [
+        f"Date de génération de la source : **{date.strftime('%d/%m/%Y à %H:%M UTC')}**",
+        "",
+        f"Révision GitLab : [{revision[:12]}]({report['source_url']})" if revision
+        else "Révision GitLab : non spécifiée (entrée locale)",
+        "",
+        "| Indicateur | Valeur |",
+        "| --- | ---: |",
+    ]
+    for label, key in [
+        ("Traqueurs référencés", "source_trackers"),
+        ("Occurrences totales de noms d'hôtes", "source_hostname_occurrences"),
+        ("Occurrences répétées", "duplicate_occurrences"),
+        ("Entrées uniques amont", "source_unique_entries"),
+        ("Entrées uniques acceptées", "accepted_unique_source_entries"),
+        ("Entrées normalisées", "normalized_unique_source_entries"),
+        ("Collisions de normalisation", "normalization_collisions"),
+        ("Domaines uniques exportés", "exported_unique_domains"),
+        ("Entrées uniques exclues", "rejected_unique_entries"),
+        ("Occurrences d'entrées exclues", "rejected_occurrences"),
+    ]:
+        rows.append(f"| {label} | {count(key)} |")
+    rows.extend([
+        f"| Taux de reprise des entrées uniques | {percent('accepted_source_entries_percent')} |",
+        f"| Domaines exportés / entrées uniques | {percent('exported_domains_per_unique_entry_percent')} |",
+        "",
+        "### Répartition des exclusions",
+        "",
+        "| Motif | Entrées uniques |",
+        "| --- | ---: |",
+    ])
+    reasons = report["rejections_by_reason"]
+    if sum(reasons.values()) != report["rejected_unique_entries"]:
+        raise ValueError("répartition des exclusions incohérente")
+    for reason, number in sorted(reasons.items(), key=lambda item: (-item[1], item[0])):
+        formatted = f"{number:,}".replace(",", " ")
+        rows.append(f"| {reason} | {formatted} |")
+    if not reasons:
+        rows.append("| Aucune exclusion | 0 |")
+    rows.extend([
+        "",
+        "Détail exhaustif : [rejected.txt](rejected.txt). "
+        "Statistiques et empreintes : [stats.json](stats.json).",
+    ])
+    return readme[:start] + "\n\n" + "\n".join(rows) + "\n\n" + readme[end:]
+
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="JSON déjà téléchargé (facultatif)")
     parser.add_argument("--output", type=Path, help="fichier HOSTS de destination")
     parser.add_argument("--schema", type=Path, default=Path(__file__).with_name("source-schema.json"),
                         help="schéma de référence versionné")
+    parser.add_argument("--readme", type=Path, help="actualiser l’encart de transparence du README")
     parser.add_argument("--inspect-schema", action="store_true",
                         help="afficher le schéma observé, sans générer ni publier la liste")
 
     args = parser.parse_args()
     if args.inspect_schema == bool(args.output):
         parser.error("choisir --output ou --inspect-schema")
+    if args.readme and not args.output:
+        parser.error("--readme nécessite --output")
     if args.input:
         if args.input.stat().st_size > MAX_BYTES:
             raise ValueError("fichier source trop volumineux")
@@ -297,12 +370,23 @@ def main():
     report["source_schema_sha256"] = hashlib.sha256(schema_raw).hexdigest()
     print("Schéma JSON amont conforme à la référence.")
     stats_text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    updated_readme = None
+    if args.readme:
+        protected = [args.output, args.output.with_name("stats.json"),
+                     args.output.with_name("rejected.txt"), args.schema]
+        if args.input:
+            protected.append(args.input)
+        if args.readme.resolve() in {path.resolve() for path in protected}:
+            parser.error("--readme doit désigner un fichier distinct")
+        updated_readme = readme_with_stats(args.readme.read_text(encoding="utf-8"), report)
     count = report["exported_unique_domains"]
     rejected = report["rejected_unique_entries"]
     # Ne produire les rapports qu'après le contrôle de sécurité de la liste.
     write_atomic(args.output, content, count)
     write_atomic(args.output.with_name("stats.json"), stats_text)
     write_atomic(args.output.with_name("rejected.txt"), rejected_text)
+    if args.readme:
+        write_atomic(args.readme, updated_readme)
     print(f"{count} domaines ; {rejected} entrées exclues ; rapports générés.")
 
 
