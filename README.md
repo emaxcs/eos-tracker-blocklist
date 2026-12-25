@@ -180,7 +180,11 @@ Références : [demande de prise en charge des listes personnalisées #1354](htt
 
 La conversion parcourt tous les champs `hostnames` de tous les traqueurs, sans sélection de catégorie, d'entreprise ou de fournisseur de données. Le format HOSTS est une représentation de noms d'hôtes exacts ; ce n'est pas une reproduction d'Advanced Privacy.
 
-### Rapports d'audit publics
+Le moteur actuel d'Advanced Privacy recherche les noms d'hôtes par correspondance exacte dans la base. Il ne développe pas les jokers, les expressions régulières ou les suffixes présents dans `hostnames` en règles de blocage supplémentaires. Les noms d'hôtes concrets déjà présents dans la base sont tous repris lorsqu'ils respectent les critères du convertisseur. Les entrées atypiques sont conservées dans `rejected.txt` pour transparence, sans élargir arbitrairement le filtrage. Certains noms DNS atypiques peuvent être acceptés par des résolveurs particuliers, sans être universellement compatibles avec les lecteurs HOSTS.
+
+La liste ne reproduit ni les règles propres à l'application en dehors de la base, ni son intégration au système, ni les exceptions et décisions de blocage par application. Le comportement effectif dépend du logiciel qui importe la liste.
+
+### Rapports de conversion publics
 
 Les trois fichiers et l'encart de statistiques du README sont générés à partir du même JSON et publiés ensemble par GitHub Actions :
 
@@ -196,8 +200,8 @@ Ces rapports ne sont pas des preuves d'une efficacité identique au filtrage /e/
 | --- | --- |
 | Répétitions d'une même entrée | Une seule règle est nécessaire ; les occurrences sont comptées séparément. |
 | Casse, points terminaux, noms internationalisés | Normalisation en nom DNS ASCII (IDNA) ; plusieurs entrées distinctes peuvent alors produire le même nom. |
-| Motifs génériques (p. ex. `*.example.com`) | Exclusion : HOSTS ne sait pas exprimer un joker ; le remplacer par le domaine parent modifierait le périmètre de blocage. |
-| Entrées commençant par un point (p. ex. `.example.com`) | Exclusion : ce ne sont pas des noms d'hôtes valides ; elles peuvent désigner un suffixe ou un fragment. Retirer le point initial ou bloquer automatiquement tous les sous-domaines changerait potentiellement la règle source. |
+| Motifs génériques (p. ex. `*.example.com`) | Exclusion : HOSTS ne sait pas exprimer un joker et le moteur actuel ne l'interprète pas comme un motif. Le remplacer par le domaine parent modifierait le périmètre de blocage. |
+| Entrées commençant par un point (p. ex. `.example.com`) | Exclusion : ce ne sont pas des noms d'hôtes conformes ; elles ne sont pas développées en suffixes par le moteur actuel. Retirer le point initial ou bloquer automatiquement tous les sous-domaines changerait la règle source. |
 | URL, chemins et fragments | Exclusion : HOSTS ne sait pas filtrer suivant un chemin HTTP ou un fragment. |
 | Adresses IP, noms non conformes ou encodages invalides | Exclusion : le convertisseur attend des noms DNS valides pour limiter les interprétations ambiguës. |
 | Métadonnées, associations et catégories de traqueurs | Non exportées : HOSTS ne conserve que les noms d'hôtes. |
