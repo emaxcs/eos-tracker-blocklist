@@ -12,9 +12,9 @@
   "rejected_unique_entries": 32,
   "rejections_by_reason": {
     "URL, chemin ou fragment incompatible avec HOSTS": 1,
-    "encodage IDNA invalide": 22,
     "motif générique incompatible avec HOSTS": 7,
-    "nom d'hôte non conforme": 2
+    "nom d'hôte non conforme": 2,
+    "point initial : motif de suffixe possible, non représentable en HOSTS": 22
   },
   "schema_version": 1,
   "source_created_at": "2026-12-03T16:03:51.625000+00:00",

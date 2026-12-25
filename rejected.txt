@@ -10,28 +10,28 @@
 ".*.anvato.net"	1	motif générique incompatible avec HOSTS
 ".*.estimote.com"	1	motif générique incompatible avec HOSTS
 ".*.jiguang.cn"	1	motif générique incompatible avec HOSTS
-".adsmogo."	1	encodage IDNA invalide
-".alimama."	1	encodage IDNA invalide
-".avocarrot.com"	1	encodage IDNA invalide
-".chartbeat.com"	1	encodage IDNA invalide
-".chartbeat.net"	1	encodage IDNA invalide
-".chartboost.com"	1	encodage IDNA invalide
-".commander1.com"	1	encodage IDNA invalide
-".dov-e.com"	1	encodage IDNA invalide
-".dynatrace.com"	1	encodage IDNA invalide
-".exacttarget."	1	encodage IDNA invalide
-".facebook.com"	7	encodage IDNA invalide
-".glympse.com"	1	encodage IDNA invalide
-".google.com"	1	encodage IDNA invalide
-".mktorest.com"	1	encodage IDNA invalide
-".partner-service.link"	1	encodage IDNA invalide
-".prebid.org"	1	encodage IDNA invalide
-".tagcommander.com"	1	encodage IDNA invalide
-".target.my.com"	1	encodage IDNA invalide
-".tele.fm"	1	encodage IDNA invalide
-".usebutton.com"	1	encodage IDNA invalide
-".wootric.com.herokudns.com"	1	encodage IDNA invalide
-".zapr.in"	1	encodage IDNA invalide
+".adsmogo."	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".alimama."	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".avocarrot.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".chartbeat.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".chartbeat.net"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".chartboost.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".commander1.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".dov-e.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".dynatrace.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".exacttarget."	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".facebook.com"	7	point initial : motif de suffixe possible, non représentable en HOSTS
+".glympse.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".google.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".mktorest.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".partner-service.link"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".prebid.org"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".tagcommander.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".target.my.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".tele.fm"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".usebutton.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".wootric.com.herokudns.com"	1	point initial : motif de suffixe possible, non représentable en HOSTS
+".zapr.in"	1	point initial : motif de suffixe possible, non représentable en HOSTS
 "54.243.73.253:8080/SilverPush/"	1	URL, chemin ou fragment incompatible avec HOSTS
 "adservice.google..*"	3	motif générique incompatible avec HOSTS
 "fidzup"	1	nom d'hôte non conforme
