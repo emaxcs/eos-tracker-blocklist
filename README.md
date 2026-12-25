@@ -168,6 +168,23 @@ Occurrences source = entrées uniques source + occurrences répétées
 
 Le taux de reprise des entrées source valides est distingué du rapport entre nombre de domaines exportés et nombre d'entrées source uniques. Aucun de ces indicateurs ne représente un taux réel de blocage du pistage. La date de génération amont peut être plus ancienne que le dernier passage quotidien de la pipeline si la source n'a pas changé.
 
+## Contrôle strict du schéma amont
+
+Le fichier [source-schema.json](source-schema.json) est la référence structurelle versionnée. Il inventorie les types JSON et les combinaisons de clés observées à chaque niveau, y compris dans les tableaux, à partir de la révision de référence identifiée par son SHA-256.
+
+Avant toute génération, le convertisseur compare la structure de la nouvelle source à cette référence. Une clé ajoutée ou supprimée, un type nouveau ou absent, ou une nouvelle combinaison de clés provoque un échec explicite. Les changements de valeurs, l'ordre des objets et le nombre d'éléments n'entraînent pas seuls un échec. La comparaison porte sur les structures observées : une variation déjà présente dans la référence reste autorisée.
+
+En cas d'écart, la pipeline échoue avant d'écrire la liste ou ses rapports ; aucun nouveau fichier n'est publié. Le message d'erreur indique les chemins concernés et les structures attendues et observées. Une référence absente ou illisible bloque également la conversion. La référence ne doit pas être acceptée automatiquement à partir de la nouvelle source.
+
+Pour inspecter un nouveau schéma sans publier :
+
+```bash
+python3 update.py --inspect-schema > candidate-schema.json
+diff -u source-schema.json candidate-schema.json
+```
+
+Une modification nécessite une revue humaine des nouvelles structures, de leurs effets sur le filtrage, du convertisseur et des tests avant d'adopter une nouvelle référence. L'empreinte de la référence utilisée figure dans `stats.json`. Le contrôle structurel ne détecte pas un changement de signification des valeurs à structure identique.
+
 ## Actualisation et tests
 
 GitHub Actions exécute les tests, contrôle la licence amont, génère l'export chaque jour à 03:15 UTC (ou manuellement) et ne crée un commit que si la liste ou ses rapports changent. Un changement du texte LICENSE amont exige une revue manuelle. Ce contrôle ne prouve pas à lui seul que les licences tierces n'ont pas changé.

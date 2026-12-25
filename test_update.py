@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from update import convert_with_report, convert, download, normalize, verify_license, write_atomic
+from update import schema_manifest, verify_schema, parse_source, main, convert_with_report, convert, download, normalize, verify_license, write_atomic
 
 
 class ConversionTests(unittest.TestCase):
@@ -13,6 +13,46 @@ class ConversionTests(unittest.TestCase):
                     "https://example.com", "example.com/path", "local", "foo_.com"]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 normalize(bad)
+
+    def test_schema_structure(self):
+        data = {"createdAt": "x", "trackers": [{"hostnames": ["a"], "name": "a"},
+                                               {"hostnames": ["b"], "name": "b"}]}
+        baseline = schema_manifest(data, "a" * 40, "b" * 64)
+        verify_schema({"createdAt": "y", "trackers": [{"name": "z", "hostnames": ["c", "d"]}]},
+                      baseline)
+        for changed in [
+            {"createdAt": "x", "trackers": data["trackers"], "new": True},
+            {"createdAt": "x", "trackers": [{"hostnames": ["a"], "name": "a", "new": []}]},
+            {"createdAt": "x", "trackers": [data["trackers"][0], {"hostnames": ["b"]}]},
+            {"createdAt": "x", "trackers": [{"hostnames": ["a"], "name": 1}]},
+            {"createdAt": "x", "trackers": [{"hostnames": [1], "name": "a"}]},
+            {"createdAt": "x", "trackers": [{"hostnames": [], "name": "a"}]},
+        ]:
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "schéma JSON amont modifié"):
+                verify_schema(changed, baseline)
+
+    def test_json_strict(self):
+        for raw in [b'{"x": 1, "x": 2}', b'{"value": NaN}']:
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                parse_source(raw)
+
+    def test_schema_failure_preserves_outputs(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory)
+            base = {"createdAt": "x", "trackers": [{"hostnames": ["a"]}]}
+            schema = p / "source-schema.json"
+            schema.write_text(json.dumps(schema_manifest(base, None, None)))
+            source = p / "source.json"
+            source.write_text(json.dumps({**base, "new_field": []}))
+            for name in ("hosts.txt", "stats.json", "rejected.txt"):
+                (p / name).write_text("ancienne version")
+            with patch("sys.argv", ["update.py", "--input", str(source),
+                                    "--schema", str(schema), "--output", str(p / "hosts.txt")]):
+                with self.assertRaisesRegex(ValueError, "schéma JSON amont modifié"):
+                    main()
+            for name in ("hosts.txt", "stats.json", "rejected.txt"):
+                self.assertEqual((p / name).read_text(), "ancienne version")
 
     def test_leading_dot_reason(self):
         with self.assertRaisesRegex(ValueError, "point initial"):

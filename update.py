@@ -24,6 +24,73 @@ MIN_DOMAINS = 1000
 LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 
 
+
+def parse_source(raw):
+    def unique_keys(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"clé JSON dupliquée : {key!r}")
+            obj[key] = value
+        return obj
+
+    def reject_constant(value):
+        raise ValueError(f"constante JSON non standard : {value}")
+
+    return json.loads(raw, object_pairs_hook=unique_keys, parse_constant=reject_constant)
+
+
+def schema_structure(data):
+    """Inventaire strict des types et combinaisons de clés, indépendant des valeurs."""
+    observed = {}
+
+    def visit(value, path):
+        types, keysets = observed.setdefault(path, (set(), set()))
+        kind = {dict: "object", list: "array", str: "string", bool: "boolean",
+                int: "integer", float: "number", type(None): "null"}[type(value)]
+        types.add(kind)
+        if isinstance(value, dict):
+            keysets.add(tuple(sorted(value)))
+            for key, child in value.items():
+                # Échapper aussi le joker réservé aux éléments de tableau.
+                token = key.replace("~", "~0").replace("/", "~1").replace("*", "~2")
+                visit(child, path + "/" + token)
+        elif isinstance(value, list):
+            for child in value:
+                visit(child, path + "/*")
+
+    visit(data, "$")
+    return {
+        path: {"types": sorted(types), "object_keysets": [list(keys) for keys in sorted(keysets)]}
+        for path, (types, keysets) in sorted(observed.items())
+    }
+
+
+def schema_manifest(data, revision, digest):
+    return {"schema_version": 1, "source_revision": revision, "source_sha256": digest,
+            "structure": schema_structure(data)}
+
+
+def verify_schema(data, baseline):
+    if not isinstance(baseline, dict) or baseline.get("schema_version") != 1:
+        raise ValueError("référence de schéma absente ou invalide")
+    expected = baseline.get("structure")
+    if not isinstance(expected, dict) or "$" not in expected:
+        raise ValueError("structure du schéma de référence invalide")
+    actual = schema_structure(data)
+    if actual == expected:
+        return
+    changes = []
+    for path in sorted(set(actual) | set(expected)):
+        before, after = expected.get(path), actual.get(path)
+        if before != after:
+            changes.append(f"{path}: attendu {before!r}, observé {after!r}")
+    raise ValueError("schéma JSON amont modifié : revue manuelle nécessaire\n"
+                     + "\n".join(changes[:50])
+                     + (f"\n... {len(changes) - 50} autres écarts" if len(changes) > 50 else ""))
+
+
+
 def normalize(entry):
     if not isinstance(entry, str):
         raise ValueError("nom d'hôte non textuel")
@@ -201,19 +268,34 @@ def write_atomic(path, content, count=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="JSON déjà téléchargé (facultatif)")
-    parser.add_argument("--output", type=Path, required=True, help="fichier HOSTS de destination")
+    parser.add_argument("--output", type=Path, help="fichier HOSTS de destination")
+    parser.add_argument("--schema", type=Path, default=Path(__file__).with_name("source-schema.json"),
+                        help="schéma de référence versionné")
+    parser.add_argument("--inspect-schema", action="store_true",
+                        help="afficher le schéma observé, sans générer ni publier la liste")
+
     args = parser.parse_args()
+    if args.inspect_schema == bool(args.output):
+        parser.error("choisir --output ou --inspect-schema")
     if args.input:
         if args.input.stat().st_size > MAX_BYTES:
             raise ValueError("fichier source trop volumineux")
         raw, revision = args.input.read_bytes(), None
     else:
         raw, revision = download()
-    if args.output.name in {"stats.json", "rejected.txt"}:
-        parser.error("--output ne peut pas écraser un rapport")
-    content, report, rejected_text = convert_with_report(
-        json.loads(raw), revision, hashlib.sha256(raw).hexdigest()
-    )
+    data = parse_source(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    if args.inspect_schema:
+        print(json.dumps(schema_manifest(data, revision, digest),
+                         ensure_ascii=False, indent=2, sort_keys=True))
+        return
+    if args.output.name in {"stats.json", "rejected.txt", "source-schema.json"}:
+        parser.error("--output ne peut pas écraser un rapport ou le schéma")
+    schema_raw = args.schema.read_bytes()
+    verify_schema(data, parse_source(schema_raw))
+    content, report, rejected_text = convert_with_report(data, revision, digest)
+    report["source_schema_sha256"] = hashlib.sha256(schema_raw).hexdigest()
+    print("Schéma JSON amont conforme à la référence.")
     stats_text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     count = report["exported_unique_domains"]
     rejected = report["rejected_unique_entries"]
