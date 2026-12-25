@@ -3,15 +3,21 @@
 """Convertir les noms d'hôtes de la base /e/OS en fichier HOSTS."""
 import argparse
 import datetime as dt
+import hashlib
 import ipaddress
 import json
 import os
 from pathlib import Path
 import re
 import tempfile
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-SOURCE = "https://gitlab.e.foundation/e/os/tracker-list/-/raw/main/list/e_trackers.json"
+BASE = "https://gitlab.e.foundation/e/os/tracker-list"
+SOURCE = BASE + "/-/raw/main/list/e_trackers.json"
+COMMITS = ("https://gitlab.e.foundation/api/v4/projects/1183/repository/commits"
+           "?path=list%2Fe_trackers.json&ref_name=main&per_page=1")
+LICENSE_SHA256 = "8b1ba204bb69a0ade2bfcf65ef294a920f6bb361b317dba43c7ef29d96332b9b"
 MAX_BYTES = 8 * 1024 * 1024
 MIN_DOMAINS = 1000
 LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
@@ -32,7 +38,7 @@ def normalize(entry):
     raise ValueError("adresse IP exclue")
 
 
-def convert(data):
+def convert(data, revision=None, digest=None):
     trackers = data["trackers"]
     timestamp = data["createdAt"]
     if not isinstance(trackers, list) or not trackers:
@@ -54,28 +60,63 @@ def convert(data):
                 rejected.add(entry)
     if len(domains) < MIN_DOMAINS:
         raise ValueError(f"liste anormalement petite : {len(domains)} domaines")
+    if revision is not None and not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("révision amont invalide")
+    if digest is not None and not re.fullmatch(r"[a-f0-9]{64}", digest):
+        raise ValueError("empreinte SHA-256 invalide")
+    source = f"{BASE}/-/raw/{revision}/list/e_trackers.json" if revision else SOURCE
     header = [
         "# /e/OS Advanced Privacy - export HOSTS non officiel",
-        "# Source : " + SOURCE,
+        "# Source : " + source,
+        "# Révision amont : " + (revision or "non spécifiée (entrée locale)"),
+        "# SHA-256 du JSON : " + (digest or "non spécifiée"),
+        "# Base publiée par e Foundation : https://gitlab.e.foundation/e/os/tracker-list",
+        "# Licence du dépôt amont : GPL v3 ; données tierces : voir la notice ci-dessous.",
+        "# Contributions : Exodus Privacy, WhoTracks.Me / Ghostery GmbH, StevenBlack et leurs sources.",
+        "# Conditions tierces : ODbL 1.0 / DBCL 1.0, CC BY-NC-SA 4.0 et autres licences applicables.",
+        "# Redistribution de cet export à titre non commercial ; droits tiers réservés.",
         "# Génération amont : " + date.isoformat(),
         "# Transformation : noms d'hôtes normalisés et dédupliqués ; motifs exclus",
         "# Les droits sur les données demeurent soumis aux conditions de leurs sources.",
-        "# Voir NOTICE.md : https://github.com/emaxcs/eos-tracker-blocklist/blob/main/NOTICE.md",
+        "# Notices : https://github.com/emaxcs/eos-tracker-blocklist/blob/main/NOTICE.md",
+        "# Convertisseur GPL-3.0-only : https://github.com/emaxcs/eos-tracker-blocklist",
+        "# Licence : https://github.com/emaxcs/eos-tracker-blocklist/blob/main/LICENSE",
         f"# Domaines : {len(domains)} ; entrées exclues : {len(rejected)}",
     ]
     content = "\n".join(header + [f"0.0.0.0 {host}" for host in sorted(domains)]) + "\n"
     return content, len(domains), len(rejected)
 
 
-def download():
-    req = Request(SOURCE, headers={"User-Agent": "eos-tracker-blocklist/1.0"})
+def fetch(url, max_bytes=MAX_BYTES):
+    requested = urlsplit(url)
+    if requested.scheme != "https" or requested.netloc != "gitlab.e.foundation":
+        raise ValueError("source non autorisée")
+    req = Request(url, headers={"User-Agent": "eos-tracker-blocklist/1.1"})
     with urlopen(req, timeout=60) as response:
-        if not response.geturl().startswith("https://"):
-            raise ValueError("redirection non HTTPS")
-        raw = response.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES:
+        resolved = urlsplit(response.geturl())
+        if resolved.scheme != "https" or resolved.netloc != requested.netloc:
+            raise ValueError("redirection vers une source non autorisée")
+        raw = response.read(max_bytes + 1)
+    if len(raw) > max_bytes:
         raise ValueError("fichier source trop volumineux")
-    return json.loads(raw)
+    return raw
+
+
+def verify_license(revision):
+    for ref in (revision, "main"):
+        raw = fetch(f"{BASE}/-/raw/{ref}/LICENSE", 128 * 1024)
+        if hashlib.sha256(raw).hexdigest() != LICENSE_SHA256:
+            raise ValueError("licence du dépôt amont modifiée : revue manuelle nécessaire")
+
+
+def download():
+    commits = json.loads(fetch(COMMITS, 256 * 1024))
+    revision = commits[0]["id"]
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("révision amont invalide")
+    verify_license(revision)
+    raw = fetch(f"{BASE}/-/raw/{revision}/list/e_trackers.json")
+    return raw, revision
 
 
 def write_atomic(path, content, count):
@@ -106,10 +147,12 @@ def main():
     if args.input:
         if args.input.stat().st_size > MAX_BYTES:
             raise ValueError("fichier source trop volumineux")
-        data = json.loads(args.input.read_bytes())
+        raw, revision = args.input.read_bytes(), None
     else:
-        data = download()
-    content, count, rejected = convert(data)
+        raw, revision = download()
+    content, count, rejected = convert(
+        json.loads(raw), revision, hashlib.sha256(raw).hexdigest()
+    )
     write_atomic(args.output, content, count)
     print(f"{count} domaines ; {rejected} entrées exclues.")
 
