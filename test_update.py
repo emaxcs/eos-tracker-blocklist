@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from update import convert, normalize, write_atomic
+from update import convert, download, normalize, verify_license, write_atomic
 
 
 class ConversionTests(unittest.TestCase):
@@ -23,6 +23,24 @@ class ConversionTests(unittest.TestCase):
         self.assertEqual((count, rejected), (2, 1))
         self.assertEqual([x for x in content.splitlines() if not x.startswith("#")],
                          ["0.0.0.0 example.com", "0.0.0.0 sub.example.com"])
+
+    @patch("update.verify_license")
+    @patch("update.fetch")
+    def test_download_pinned_revision(self, fetch, check):
+        revision = "a" * 40
+        fetch.side_effect = [
+            ('[{"id":"' + revision + '"}]').encode(),
+            b'{"trackers":[]}',
+        ]
+        data, actual = download()
+        self.assertEqual((data, actual), (b'{"trackers":[]}', revision))
+        check.assert_called_once_with(revision)
+        self.assertIn(revision, fetch.call_args.args[0])
+
+    @patch("update.fetch", return_value=b"changed license")
+    def test_license_guard(self, fetch):
+        with self.assertRaisesRegex(ValueError, "licence"):
+            verify_license("a" * 40)
 
     def test_empty(self):
         with self.assertRaises(ValueError):
