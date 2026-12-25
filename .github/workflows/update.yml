@@ -1,10 +1,11 @@
-name: Vérification quotidienne de la base /e/OS
+name: Actualisation de la liste de traqueurs /e/OS
 
 on:
   schedule:
     - cron: '15 3 * * *'
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - update.py
       - test_update.py
@@ -14,19 +15,31 @@ permissions:
   contents: read
 
 concurrency:
-  group: eos-tracker-validation-${{ github.ref }}
+  group: eos-tracker-update
   cancel-in-progress: false
 
 jobs:
-  validate:
+  update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - name: Récupérer le convertisseur
+      - name: Récupérer le dépôt
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Tests unitaires
         run: python3 -m unittest -v
-      - name: Valider la conversion sans redistribution
-        run: python3 update.py --output "$RUNNER_TEMP/hosts.txt"
+      - name: Générer et contrôler la liste
+        run: python3 update.py --output hosts.txt
+      - name: Publier uniquement en cas de modification
+        run: |
+          git add -- hosts.txt
+          if git diff --cached --quiet; then
+            echo "Liste inchangée."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: actualiser la liste HOSTS /e/OS"
+          git push origin HEAD:main
