@@ -1,0 +1,32 @@
+name: Vérification quotidienne de la base /e/OS
+
+on:
+  schedule:
+    - cron: '15 3 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - update.py
+      - test_update.py
+      - .github/workflows/update.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eos-tracker-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Récupérer le convertisseur
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tests unitaires
+        run: python3 -m unittest -v
+      - name: Valider la conversion sans redistribution
+        run: python3 update.py --output "$RUNNER_TEMP/hosts.txt"
